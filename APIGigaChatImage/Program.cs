@@ -58,14 +58,20 @@ internal class Program
 
         if (Token == null)
         {
-            Console.WriteLine("Не удалось получить токен");
+            Console.WriteLine("Не удалось получить токен, программа завершает работу");
             return;
         }
 
         while (true)
         {
-            Console.Write("Промпт: ");
-            string Prompt = Console.ReadLine();
+            Console.Write("Введите описание изображения (например: закат на море): ");
+            string UserInput = Console.ReadLine();
+
+            if (string.IsNullOrWhiteSpace(UserInput))
+                continue;
+
+            // Ключевое исправление: принудительное добавление команды "Нарисуй"
+            string Prompt = $"Нарисуй {UserInput}";
 
             string FileId = await GenerateImage(Token, Prompt);
 
@@ -75,13 +81,7 @@ internal class Program
 
                 if (ImagePath != null)
                 {
-                    Console.WriteLine("Изображение сохранено: " + ImagePath);
-
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = ImagePath,
-                        UseShellExecute = true
-                    });
+                    WallpaperSetter.SetWallpaper(ImagePath);
                 }
                 else
                 {
@@ -94,6 +94,7 @@ internal class Program
             }
         }
     }
+
 
     /// <summary>
     /// Метод генерации изображения и получения его ID

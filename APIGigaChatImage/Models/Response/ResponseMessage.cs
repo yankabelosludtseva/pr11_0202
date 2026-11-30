@@ -1,4 +1,4 @@
-﻿using GigaChat.Models;
+﻿using APIGigaChat.Models;
 
 public class ResponseMessage
 {
