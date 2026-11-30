@@ -67,17 +67,26 @@ internal class Program
             Console.Write("Промпт: ");
             string Prompt = Console.ReadLine();
 
-            string ImagePath = await GenerateImage(Token, Prompt);
+            string FileId = await GenerateImage(Token, Prompt);
 
-            if (ImagePath != null)
+            if (FileId != null)
             {
-                Console.WriteLine("Изображение сохранено: " + ImagePath);
+                string ImagePath = await DownloadImage(Token, FileId);
 
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                if (ImagePath != null)
                 {
-                    FileName = ImagePath,
-                    UseShellExecute = true
-                });
+                    Console.WriteLine("Изображение сохранено: " + ImagePath);
+
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = ImagePath,
+                        UseShellExecute = true
+                    });
+                }
+                else
+                {
+                    Console.WriteLine("Не удалось скачать изображение");
+                }
             }
             else
             {
@@ -151,6 +160,48 @@ internal class Program
         }
 
         return fileId;
+    }
+
+    /// <summary>
+    /// Метод скачивания изображения по его ID и сохранения на диск
+    /// </summary>
+    /// <param name="token">Токен пользователя</param>
+    /// <param name="fileId">ID сгенерированного файла</param>
+    /// <param name="saveDirectory">Папка для сохранения (по умолчанию — папка с программой)</param>
+    /// <returns>Полный путь к сохраненному файлу или null при ошибке</returns>
+    public static async Task<string> DownloadImage(string token, string fileId, string saveDirectory = "")
+    {
+        string savedFilePath = null;
+        string FileUrl = $"https://gigachat.devices.sberbank.ru/api/v1/files/{fileId}/content";
+
+        using (HttpClientHandler Handler = new HttpClientHandler())
+        {
+            Handler.ServerCertificateCustomValidationCallback = (message, cert, chain, sslPolicyErrors) => true;
+
+            using (HttpClient Client = new HttpClient(Handler))
+            {
+                HttpRequestMessage FileRequest = new HttpRequestMessage(HttpMethod.Get, FileUrl);
+                FileRequest.Headers.Add("Accept", "application/jpg");
+                FileRequest.Headers.Add("Authorization", $"Bearer {token}");
+
+                HttpResponseMessage FileResponse = await Client.SendAsync(FileRequest);
+
+                if (FileResponse.IsSuccessStatusCode)
+                {
+                    byte[] imageBytes = await FileResponse.Content.ReadAsByteArrayAsync();
+
+                    string fileName = $"gigachat_{DateTime.Now:yyyyMMdd_HHmmss}.jpg";
+                    string targetFolder = string.IsNullOrEmpty(saveDirectory) ? AppDomain.CurrentDomain.BaseDirectory : saveDirectory;
+
+                    Directory.CreateDirectory(targetFolder);
+                    savedFilePath = Path.Combine(targetFolder, fileName);
+
+                    await File.WriteAllBytesAsync(savedFilePath, imageBytes);
+                }
+            }
+        }
+
+        return savedFilePath;
     }
 
 }
